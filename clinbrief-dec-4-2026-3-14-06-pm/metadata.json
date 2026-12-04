@@ -1,0 +1,6 @@
+{
+  "name": "ClinBrief",
+  "description": "Clinical assessment report builder with document OCR, invoice generation, and branded clinician printouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

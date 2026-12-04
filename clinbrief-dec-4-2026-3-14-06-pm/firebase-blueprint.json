@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "ClinicProfile": {
+      "title": "ClinicProfile",
+      "description": "Clinician and clinic letterhead branding (word-mark, credentials, and contact details) printed on assessment reports and invoices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "clinicWordMark": { "type": "string", "description": "Primary clinic word-mark displayed next to the logo." },
+        "tagline": { "type": "string", "description": "Clinic specialty subtitle or tagline." },
+        "clinicianName": { "type": "string", "description": "Assessing clinician full name." },
+        "credentials": { "type": "string", "description": "Professional degrees and credentials." },
+        "licenseNumber": { "type": "string", "description": "Clinical registration or license ID." },
+        "phone": { "type": "string", "description": "Clinic contact phone number." },
+        "email": { "type": "string", "description": "Clinic contact email address." },
+        "website": { "type": "string", "description": "Clinic website URL." },
+        "address": { "type": "string", "description": "Physical clinic street address." },
+        "footerDisclaimer": { "type": "string", "description": "Confidentiality notice printed at the footer of clinical printouts." },
+        "currencySymbol": { "type": "string", "description": "Default currency symbol for clinical invoices." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "clinicWordMark", "currencySymbol", "createdAt", "updatedAt"]
+    },
+    "AssessmentReport": {
+      "title": "AssessmentReport",
+      "description": "Clinical assessment report prepared for delivery to another clinician, with speech-to-text template fields (Clinical History, MSE, Diagnosis, Prescription) and integrated OCR document references.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "reportNumber": { "type": "string", "description": "Formatted report reference identifier." },
+        "title": { "type": "string", "description": "Assessment report title." },
+        "assessmentDate": { "type": "string", "description": "Date of clinical assessment." },
+        "status": { "type": "string", "enum": ["DRAFT", "FINALIZED"], "description": "Report workflow status; FINALIZED is terminal." },
+        "patientName": { "type": "string", "description": "Patient full name." },
+        "patientDob": { "type": "string", "description": "Patient date of birth or age." },
+        "patientIdCode": { "type": "string", "description": "Patient chart or MRN code." },
+        "patientGender": { "type": "string", "description": "Patient gender." },
+        "recipientClinician": { "type": "string", "description": "Receiving clinician name." },
+        "recipientClinic": { "type": "string", "description": "Receiving clinic or department." },
+        "recipientEmail": { "type": "string", "description": "Receiving clinician email or contact." },
+        "speechTranscript": { "type": "string", "description": "Processed speech-to-text input parsed by the clinical template engine." },
+        "clinicalHistory": { "type": "string", "description": "Structured Clinical History field." },
+        "mse": { "type": "string", "description": "Structured Mental Status Examination (MSE) field." },
+        "diagnosis": { "type": "string", "description": "Structured Diagnosis field." },
+        "prescription": { "type": "string", "description": "Structured Prescription field." },
+        "presentingComplaint": { "type": "string", "description": "Legacy presenting complaint summary." },
+        "clinicalObservations": { "type": "string", "description": "Legacy clinical observations and integrated OCR excerpts." },
+        "diagnosticImpression": { "type": "string", "description": "Legacy diagnostic impression." },
+        "recommendations": { "type": "string", "description": "Legacy recommendations." },
+        "includedScanIds": { "type": "array", "description": "Bounded list (max 20) of OcrScan document IDs integrated into this report printout." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "reportNumber", "title", "assessmentDate", "status", "patientName", "includedScanIds", "createdAt", "updatedAt"]
+    },
+    "OcrScan": {
+      "title": "OcrScan",
+      "description": "Uploaded or scanned document with on-device OCR extracted text ready to integrate into assessment reports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "documentTitle": { "type": "string", "description": "Human-readable scan document label." },
+        "sourceType": { "type": "string", "enum": ["IMAGE_SCAN", "PDF_DOCUMENT", "CAMERA_CAPTURE", "MANUAL_ENTRY"], "description": "Origin type of the scanned document." },
+        "extractedText": { "type": "string", "description": "Full OCR extracted text output." },
+        "summaryNote": { "type": "string", "description": "Clinician annotation or highlight extracted from scan." },
+        "pageCount": { "type": "integer", "description": "Number of pages processed via OCR." },
+        "linkedReportId": { "type": "string", "description": "Optional assessment report ID this scan is associated with." },
+        "integrated": { "type": "boolean", "description": "Whether this OCR output is currently integrated into a report." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "documentTitle", "sourceType", "extractedText", "pageCount", "integrated", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Clinical billing invoice with itemized services, tax/discount breakdown, and optional report link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "invoiceNumber": { "type": "string", "description": "Invoice reference number." },
+        "issueDate": { "type": "string", "description": "Invoice issue date." },
+        "dueDate": { "type": "string", "description": "Payment due date." },
+        "status": { "type": "string", "enum": ["DRAFT", "ISSUED", "PAID"], "description": "Invoice status; PAID is terminal." },
+        "patientName": { "type": "string", "description": "Patient or client name billed." },
+        "recipientName": { "type": "string", "description": "Referring clinician or payer name." },
+        "recipientAddress": { "type": "string", "description": "Billing address or email." },
+        "linkedReportId": { "type": "string", "description": "Optional AssessmentReport document ID." },
+        "currencySymbol": { "type": "string", "description": "Currency symbol displayed on printout." },
+        "taxPercent": { "type": "number", "description": "Tax percentage applied to subtotal." },
+        "discountCents": { "type": "integer", "description": "Discount amount in minor currency units (cents)." },
+        "subtotalCents": { "type": "integer", "description": "Line items subtotal in minor currency units." },
+        "taxCents": { "type": "integer", "description": "Computed tax in minor currency units." },
+        "totalCents": { "type": "integer", "description": "Grand total due in minor currency units." },
+        "paymentNotes": { "type": "string", "description": "Bank transfer, UPI, or payment instructions." },
+        "lineItems": { "type": "array", "description": "Bounded list (max 25) of invoice line item maps." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "invoiceNumber", "issueDate", "status", "patientName", "currencySymbol", "taxPercent", "discountCents", "subtotalCents", "taxCents", "totalCents", "lineItems", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/ClinicProfile" },
+      "description": "Per-clinician clinic letterhead branding and contact details."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AssessmentReport" },
+      "description": "User-scoped clinical assessment reports."
+    },
+    "/users/{userId}/ocrScans/{scanId}": {
+      "schema": { "$ref": "#/entities/OcrScan" },
+      "description": "User-scoped OCR document scan outputs."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "User-scoped clinical invoices."
+    }
+  }
+}

@@ -1,0 +1,277 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Entity Validation Blueprints ---
+
+    function isValidClinicProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.clinicWordMark is string && data.clinicWordMark.size() >= 1 && data.clinicWordMark.size() <= 120 &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8 &&
+             isOptionalString(data, 'tagline', 180) &&
+             isOptionalString(data, 'clinicianName', 120) &&
+             isOptionalString(data, 'credentials', 120) &&
+             isOptionalString(data, 'licenseNumber', 80) &&
+             isOptionalString(data, 'phone', 40) &&
+             isOptionalString(data, 'email', 120) &&
+             isOptionalString(data, 'website', 160) &&
+             isOptionalString(data, 'address', 300) &&
+             isOptionalString(data, 'footerDisclaimer', 400) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAssessmentReport(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.reportNumber is string && data.reportNumber.size() >= 1 && data.reportNumber.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.assessmentDate is string && data.assessmentDate.size() >= 1 && data.assessmentDate.size() <= 40 &&
+             data.status is string && data.status in ['DRAFT', 'FINALIZED'] &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 120 &&
+             isOptionalString(data, 'patientDob', 40) &&
+             isOptionalString(data, 'patientIdCode', 60) &&
+             isOptionalString(data, 'patientGender', 40) &&
+             isOptionalString(data, 'recipientClinician', 120) &&
+             isOptionalString(data, 'recipientClinic', 160) &&
+             isOptionalString(data, 'recipientEmail', 120) &&
+             isOptionalString(data, 'speechTranscript', 12000) &&
+             isOptionalString(data, 'clinicalHistory', 8000) &&
+             isOptionalString(data, 'mse', 8000) &&
+             isOptionalString(data, 'diagnosis', 4000) &&
+             isOptionalString(data, 'prescription', 6000) &&
+             isOptionalString(data, 'presentingComplaint', 4000) &&
+             isOptionalString(data, 'clinicalObservations', 8000) &&
+             isOptionalString(data, 'diagnosticImpression', 4000) &&
+             isOptionalString(data, 'recommendations', 6000) &&
+             data.includedScanIds is list && data.includedScanIds.size() <= 20 &&
+             (data.includedScanIds.size() == 0 || data.includedScanIds[0] is string) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOcrScan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 160 &&
+             data.sourceType is string && data.sourceType in ['IMAGE_SCAN', 'PDF_DOCUMENT', 'CAMERA_CAPTURE', 'MANUAL_ENTRY'] &&
+             data.extractedText is string && data.extractedText.size() <= 20000 &&
+             isOptionalString(data, 'summaryNote', 2000) &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 100 &&
+             isOptionalString(data, 'linkedReportId', 128) &&
+             data.integrated is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInvoice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 60 &&
+             data.issueDate is string && data.issueDate.size() >= 1 && data.issueDate.size() <= 40 &&
+             isOptionalString(data, 'dueDate', 40) &&
+             data.status is string && data.status in ['DRAFT', 'ISSUED', 'PAID'] &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 120 &&
+             isOptionalString(data, 'recipientName', 120) &&
+             isOptionalString(data, 'recipientAddress', 240) &&
+             isOptionalString(data, 'linkedReportId', 128) &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8 &&
+             data.taxPercent is number && data.taxPercent >= 0 && data.taxPercent <= 100 &&
+             data.discountCents is int && data.discountCents >= 0 && data.discountCents <= 100000000 &&
+             data.subtotalCents is int && data.subtotalCents >= 0 && data.subtotalCents <= 1000000000 &&
+             data.taxCents is int && data.taxCents >= 0 && data.taxCents <= 1000000000 &&
+             data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 1000000000 &&
+             isOptionalString(data, 'paymentNotes', 1000) &&
+             data.lineItems is list && data.lineItems.size() <= 25 &&
+             (data.lineItems.size() == 0 || data.lineItems[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules (Strict User-Scoped Multi-Tenancy) ---
+
+    match /users/{userId}/profile/{profileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(profileId);
+
+      allow create: if isOwner(userId) &&
+                       profileId == 'clinic' &&
+                       incoming().keys().hasAll(['userId', 'clinicWordMark', 'currencySymbol', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'clinicWordMark', 'tagline', 'clinicianName', 'credentials',
+                         'licenseNumber', 'phone', 'email', 'website', 'address',
+                         'footerDisclaimer', 'currencySymbol', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidClinicProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       profileId == 'clinic' &&
+                       isValidClinicProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'clinicWordMark', 'tagline', 'clinicianName', 'credentials',
+                         'licenseNumber', 'phone', 'email', 'website', 'address',
+                         'footerDisclaimer', 'currencySymbol', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && profileId == 'clinic';
+    }
+
+    match /users/{userId}/reports/{reportId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(reportId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'reportNumber', 'title', 'assessmentDate',
+                         'status', 'patientName', 'includedScanIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'reportNumber', 'title', 'assessmentDate', 'status',
+                         'patientName', 'patientDob', 'patientIdCode', 'patientGender',
+                         'recipientClinician', 'recipientClinic', 'recipientEmail',
+                         'speechTranscript', 'clinicalHistory', 'mse', 'diagnosis', 'prescription',
+                         'presentingComplaint', 'clinicalObservations', 'diagnosticImpression',
+                         'recommendations', 'includedScanIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAssessmentReport(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       isValidAssessmentReport(incoming(), userId) &&
+                       existing().status != 'FINALIZED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Edit draft report details and OCR integration
+                         (incoming().status == 'DRAFT' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'reportNumber', 'title', 'assessmentDate', 'patientName',
+                            'patientDob', 'patientIdCode', 'patientGender',
+                            'recipientClinician', 'recipientClinic', 'recipientEmail',
+                            'speechTranscript', 'clinicalHistory', 'mse', 'diagnosis', 'prescription',
+                            'presentingComplaint', 'clinicalObservations', 'diagnosticImpression',
+                            'recommendations', 'includedScanIds', 'updatedAt'
+                          ])) ||
+                         // Action 2: Finalize assessment report (terminal lock)
+                         (incoming().status == 'FINALIZED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+
+    match /users/{userId}/ocrScans/{scanId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(scanId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'documentTitle', 'sourceType', 'extractedText',
+                         'pageCount', 'integrated', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'documentTitle', 'sourceType', 'extractedText',
+                         'summaryNote', 'pageCount', 'linkedReportId', 'integrated',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidOcrScan(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       isValidOcrScan(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Edit OCR extracted text and metadata
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'documentTitle', 'extractedText', 'summaryNote', 'updatedAt'
+                         ]) ||
+                         // Action 2: Link or integrate scan with a report
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'linkedReportId', 'integrated', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(scanId);
+    }
+
+    match /users/{userId}/invoices/{invoiceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(invoiceId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(invoiceId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'invoiceNumber', 'issueDate', 'status', 'patientName',
+                         'currencySymbol', 'taxPercent', 'discountCents', 'subtotalCents',
+                         'taxCents', 'totalCents', 'lineItems', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'invoiceNumber', 'issueDate', 'dueDate', 'status',
+                         'patientName', 'recipientName', 'recipientAddress', 'linkedReportId',
+                         'currencySymbol', 'taxPercent', 'discountCents', 'subtotalCents',
+                         'taxCents', 'totalCents', 'paymentNotes', 'lineItems',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidInvoice(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(invoiceId) &&
+                       isValidInvoice(incoming(), userId) &&
+                       existing().status != 'PAID' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Edit invoice fields while DRAFT or ISSUED
+                         (incoming().status in ['DRAFT', 'ISSUED'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'invoiceNumber', 'issueDate', 'dueDate', 'status',
+                            'patientName', 'recipientName', 'recipientAddress', 'linkedReportId',
+                            'currencySymbol', 'taxPercent', 'discountCents', 'subtotalCents',
+                            'taxCents', 'totalCents', 'paymentNotes', 'lineItems', 'updatedAt'
+                          ])) ||
+                         // Action 2: Mark invoice as PAID (terminal accounting lock)
+                         (incoming().status == 'PAID' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(invoiceId);
+    }
+  }
+}

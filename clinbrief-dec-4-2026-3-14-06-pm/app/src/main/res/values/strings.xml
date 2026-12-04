@@ -1,0 +1,42 @@
+<resources>
+    <string name="app_name">ClinBrief</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_headline">Clinical Reports, OCR &amp; Billing in One Workspace</string>
+    <string name="auth_subtitle">Extract text from scanned referrals and lab reports, assemble branded clinician-ready assessment printouts, and generate itemized invoices.</string>
+    <string name="auth_sign_in_button">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_privacy_note">Your clinical reports, OCR scans, and invoices sync securely to your private cloud workspace.</string>
+
+    <!-- Navigation -->
+    <string name="nav_reports">Reports</string>
+    <string name="nav_ocr">OCR Scans</string>
+    <string name="nav_invoices">Invoices</string>
+    <string name="nav_clinic">Clinic</string>
+
+    <!-- Actions -->
+    <string name="action_new_report">New Assessment</string>
+    <string name="action_scan_document">Scan / Upload</string>
+    <string name="action_new_invoice">New Invoice</string>
+    <string name="action_save">Save</string>
+    <string name="action_print">Print PDF</string>
+    <string name="action_share">Deliver PDF</string>
+    <string name="action_preview_printout">Preview Printout</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_finalize">Finalize Report</string>
+    <string name="action_mark_paid">Mark as Paid</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_create_invoice">Create Invoice</string>
+    <string name="action_back">Navigate back</string>
+    <string name="action_export_hl7">Export HL7</string>
+    <string name="action_save_file">Save File</string>
+    <string name="action_parse_template">Parse into Template</string>
+    <string name="action_dictate">Voice Dictate</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_clinic_logo">Clinic brand logo mark</string>
+    <string name="cd_auth_hero">Clinical assessment workspace illustration</string>
+    <string name="cd_pdf_page">Rendered printout page preview</string>
+    <string name="cd_ocr_icon">Document OCR recognition</string>
+</resources>
